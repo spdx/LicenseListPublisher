@@ -24,6 +24,7 @@ import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import javax.xml.parsers.DocumentBuilder;
@@ -277,6 +278,33 @@ public class LicenseXmlDocumentTest {
         SpdxListedLicense result = licenses.get(0).getV2ListedLicense();
         String template = result.getStandardLicenseTemplate();
         Pattern matchingModificationLine = Pattern.compile("<<beginOptional>>\\s?----------------------------------------------------------------<<endOptional>>",Pattern.MULTILINE);
-        assertTrue(matchingModificationLine.matcher(template).find());       
+        assertTrue(matchingModificationLine.matcher(template).find());
+	}
+
+	@Test
+	public void testGetTestTextCanonical() throws ParserConfigurationException {
+		Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+		assertEquals(Optional.empty(), LicenseXmlDocument.getTestTextCanonical(licenseElement(doc, null)));
+		assertEquals(Optional.of(true), LicenseXmlDocument.getTestTextCanonical(licenseElement(doc, "true")));
+		assertEquals(Optional.of(true), LicenseXmlDocument.getTestTextCanonical(licenseElement(doc, "1")));
+		assertEquals(Optional.of(true), LicenseXmlDocument.getTestTextCanonical(licenseElement(doc, " true ")));
+		assertEquals(Optional.of(false), LicenseXmlDocument.getTestTextCanonical(licenseElement(doc, "false")));
+		assertEquals(Optional.of(false), LicenseXmlDocument.getTestTextCanonical(licenseElement(doc, "0")));
+	}
+
+	@Test
+	public void testGetListedLicenseTestTextCanonicalUnspecified() throws LicenseXmlException, InvalidSPDXAnalysisException {
+		LicenseXmlDocument doc = new LicenseXmlDocument(new File(TEST_FILE_PATH), v2ModelStore, v3ModelStore, copyManager, creationInfo);
+		for (ListedLicenseContainer licenseContainer : doc.getListedLicenses()) {
+			assertEquals(Optional.empty(), licenseContainer.getTestTextCanonical());
+		}
+	}
+
+	private static Element licenseElement(Document doc, String testTextCanonical) {
+		Element license = doc.createElementNS("http://www.spdx.org/license", "license");
+		if (testTextCanonical != null) {
+			license.setAttribute(LicenseXmlDocument.LICENSEXML_ATTRIBUTE_TEST_TEXT_CANONICAL, testTextCanonical);
+		}
+		return license;
 	}
 }

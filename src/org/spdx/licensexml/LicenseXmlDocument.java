@@ -25,6 +25,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
@@ -64,6 +65,10 @@ public class LicenseXmlDocument {
 	public static final String PROP_SCHEMA_FILENAME = "listedLicenseSchema";
 	public static final String LICENSE_XML_SCHEMA_URL = "https://raw.githubusercontent.com/spdx/license-list-XML/master/schema/ListedLicense.xsd";
 	public static final String LICENSE_XML_SCHEMA_LOCATION = "org/spdx/licensexml/ListedLicense.xsd";
+	/**
+	 * License attribute stating whether the test text for the license is its canonical text
+	 */
+	public static final String LICENSEXML_ATTRIBUTE_TEST_TEXT_CANONICAL = "isTestTextCanonical";
 
 	private static Schema _schema = null;	// cache of the license XML schema
 	private Document xmlDocument;
@@ -305,7 +310,20 @@ public class LicenseXmlDocument {
 					.build();
 			licv2.getCrossRef().add(crossRef);
 		}
-		return new ListedLicenseContainer(licv2, licv3);
+		return new ListedLicenseContainer(licv2, licv3, getTestTextCanonical(licenseElement));
+	}
+
+	/**
+	 * @param licenseElement license element from the license XML
+	 * @return the value of the isTestTextCanonical attribute, or empty if the attribute is not set
+	 */
+	static Optional<Boolean> getTestTextCanonical(Element licenseElement) {
+		if (!licenseElement.hasAttribute(LICENSEXML_ATTRIBUTE_TEST_TEXT_CANONICAL)) {
+			return Optional.empty();
+		}
+		String value = licenseElement.getAttribute(LICENSEXML_ATTRIBUTE_TEST_TEXT_CANONICAL).trim();
+		// XML Schema booleans may be written as true, false, 1, or 0
+		return Optional.of("true".equals(value) || "1".equals(value));
 	}
 
 	/**
