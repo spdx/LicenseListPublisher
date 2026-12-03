@@ -18,6 +18,9 @@
 */
 package org.spdx.licenselistpublisher;
 
+import java.util.Objects;
+import java.util.Optional;
+
 import org.spdx.library.model.v3_0_1.expandedlicensing.ListedLicense;
 
 /**
@@ -29,11 +32,23 @@ public class ListedLicenseContainer {
 	
 	private org.spdx.library.model.v2.license.SpdxListedLicense v2ListedLicense;
 	private ListedLicense v3ListedLicense;
+	private Optional<Boolean> testTextCanonical;
 
 	public ListedLicenseContainer(org.spdx.library.model.v2.license.SpdxListedLicense v2ListedLicense,
 			ListedLicense v3ListedLicense) {
+		this(v2ListedLicense, v3ListedLicense, Optional.empty());
+	}
+
+	/**
+	 * @param v2ListedLicense SPDX Spec version 2 form of the license
+	 * @param v3ListedLicense SPDX Spec version 3 form of the license
+	 * @param testTextCanonical whether the test text is the canonical text of the license, or empty if unspecified
+	 */
+	public ListedLicenseContainer(org.spdx.library.model.v2.license.SpdxListedLicense v2ListedLicense,
+			ListedLicense v3ListedLicense, Optional<Boolean> testTextCanonical) {
 		this.v2ListedLicense = v2ListedLicense;
 		this.v3ListedLicense = v3ListedLicense;
+		this.testTextCanonical = Objects.requireNonNull(testTextCanonical, "testTextCanonical must not be null");
 	}
 
 	/**
@@ -64,6 +79,20 @@ public class ListedLicenseContainer {
 	public void setV3ListedLicense(ListedLicense v3ListedLicense) {
 		this.v3ListedLicense = v3ListedLicense;
 	}
-	
+
+	/**
+	 * @return whether the test text is the canonical text of the license, or empty if unspecified
+	 */
+	public Optional<Boolean> getTestTextCanonical() {
+		return testTextCanonical;
+	}
+
+	/**
+	 * @param testTextCanonical whether the test text is the canonical text of the license, or empty if unspecified
+	 */
+	public void setTestTextCanonical(Optional<Boolean> testTextCanonical) {
+		this.testTextCanonical = Objects.requireNonNull(testTextCanonical, "testTextCanonical must not be null");
+	}
+
 	
 }
