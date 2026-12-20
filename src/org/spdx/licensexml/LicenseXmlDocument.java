@@ -211,6 +211,10 @@ public class LicenseXmlDocument {
 		if (deprecated) {
 			deprecatedVersion = licenseElement.getAttribute(SpdxConstantsCompatV2.LICENSEXML_ATTRIBUTE_DEPRECATED_VERSION);
 		}
+		String listVersionAdded = licenseElement.getAttribute(SpdxConstantsCompatV2.LICENSEXML_ATTRIBUTE_LIST_VERSION_ADDED);
+		if (listVersionAdded.isBlank()) {
+			listVersionAdded = null;	// absent or empty attribute
+		}
 		NodeList textNodes = licenseElement.getElementsByTagName(SpdxConstantsCompatV2.LICENSEXML_ELEMENT_TEXT);
 		if (textNodes.getLength() != 1) {
 			throw new LicenseXmlException("Invalid number of text elements.  Expected 1 - found "+textNodes.getLength());
@@ -296,6 +300,7 @@ public class LicenseXmlDocument {
 		licv3.setIsDeprecatedLicenseId(deprecated);
 		licv2.setDeprecatedVersion(deprecatedVersion);
 		licv3.setDeprecatedVersion(deprecatedVersion);
+		licv3.setListVersionAdded(listVersionAdded);
 		licv2.setLicenseHeaderHtml(licenseHeaderTemplateHtml);
 		licv2.setStandardLicenseHeaderTemplate(licenseHeaderTemplate);
 		int i = 0;
@@ -331,6 +336,10 @@ public class LicenseXmlDocument {
 		String deprecatedVersion = null;
 		if (deprecated) {
 			deprecatedVersion = exceptionElement.getAttribute(SpdxConstantsCompatV2.LICENSEXML_ATTRIBUTE_DEPRECATED_VERSION);
+		}
+		String listVersionAdded = exceptionElement.getAttribute(SpdxConstantsCompatV2.LICENSEXML_ATTRIBUTE_LIST_VERSION_ADDED);
+		if (listVersionAdded.isBlank()) {
+			listVersionAdded = null;	// absent or empty attribute
 		}
 		NodeList textNodes = exceptionElement.getElementsByTagName(SpdxConstantsCompatV2.LICENSEXML_ELEMENT_TEXT);
 		if (textNodes.getLength() != 1) {
@@ -375,6 +384,7 @@ public class LicenseXmlDocument {
 		exceptionV3.setIsDeprecatedAdditionId(deprecated);
 		exceptionV2.setDeprecatedVersion(deprecatedVersion);
 		exceptionV3.setDeprecatedVersion(deprecatedVersion);
+		exceptionV3.setListVersionAdded(listVersionAdded);
 		return new ListedExceptionContainer(exceptionV2, exceptionV3);
 	}
 

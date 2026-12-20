@@ -1,5 +1,5 @@
 <SPDXLicenseCollection xmlns="http://www.spdx.org/license">
-	<license name="Test License" licenseId="test-id" isOsiApproved="true">
+	<license name="Test License" licenseId="test-id" isOsiApproved="true" listVersionAdded="3.25">
 		<notes>Test note</notes>
 		<crossRefs>
 			<crossRef>http://test/url1</crossRef>
@@ -30,7 +30,7 @@
 		</p>
 	  </text>
 	</license>
-	<license name="Test Deprecated License" licenseId="test-dep" isOsiApproved="false" deprecatedVersion="2.2">
+	<license name="Test Deprecated License" licenseId="test-dep" isOsiApproved="false" deprecatedVersion="2.2" listVersionAdded="">
 		<notes>Test dep note</notes>
 		<crossRefs>
 			<crossRef>http://test/url1d</crossRef>
@@ -60,7 +60,7 @@
 		</p>
 		</text>
 	</license>
-	<exception name="Test Exception" licenseId="test-ex">
+	<exception name="Test Exception" licenseId="test-ex" listVersionAdded="3.26">
 		<notes>Test note exception</notes>
 		<crossRefs>
 			<crossRef>http://test/url1e</crossRef>
