@@ -99,6 +99,8 @@ public class LicenseXmlDocumentTest {
 			"\n   1.e\n   List item 1e\n   2.e\n   List item 2e\n" +
 			"Last Paragraph exc <<var;name=\"altteste\";original=\"Alternate Text exc\";match=\".+\">> Non matching line. e<<beginOptional>> Optional text exc<<endOptional>>";
 	private static final String TEST_DEP_LICENSE_VERSION = "2.2";
+	private static final String TEST_LICENSE_LIST_VERSION_ADDED = "3.25";
+	private static final String TEST_EXCEPTION_LIST_VERSION_ADDED = "3.26";
 	private static final String AGPL3ONLY_FILE_PATH = "TestFiles" + File.separator + "AGPL-3.0-only.xml";
 	private static final String BSD_PROTECTION_FILE_PATH = "TestFiles" + File.separator + "BSD-Protection.xml";
 	private static final String LIST_VERSION = "3.2.2";
@@ -199,6 +201,7 @@ public class LicenseXmlDocumentTest {
 				assertTrue(UnitTestHelper.isCollectionsEqual(TEST_DEP_LICENSE_URLS, v3License.getSeeAlsos()));
 				assertEquals(TEST_DEP_LICENSE_HEADER, v3License.getStandardLicenseHeader().get());
 				assertEquals(TEST_DEP_LICENSE_TEMPLATE, v3License.getStandardLicenseTemplate().get());
+				assertFalse(v3License.getListVersionAdded().isPresent());
 			} else {
 				assertFalse(v3License.getIsDeprecatedLicenseId().get());
 				assertTrue(license.isOsiApproved());
@@ -219,6 +222,7 @@ public class LicenseXmlDocumentTest {
 				assertTrue(UnitTestHelper.isCollectionsEqual(TEST_LICENSE_URLS, v3License.getSeeAlsos()));
 				assertEquals(TEST_LICENSE_HEADER, v3License.getStandardLicenseHeader().get());
 				assertEquals(TEST_LICENSE_TEMPLATE, v3License.getStandardLicenseTemplate().get());
+				assertEquals(TEST_LICENSE_LIST_VERSION_ADDED, v3License.getListVersionAdded().get());
 			}
 		}
 	}
@@ -248,6 +252,7 @@ public class LicenseXmlDocumentTest {
 		assertEquals(TEST_EXCEPTION_TEXT, v3Exception.getAdditionText());
 		assertEquals(TEST_EXCEPTION_NAME, v3Exception.getName().get());
 		assertTrue(UnitTestHelper.isCollectionsEqual(TEST_EXCEPTION_URLS, v3Exception.getSeeAlsos()));
+		assertEquals(TEST_EXCEPTION_LIST_VERSION_ADDED, v3Exception.getListVersionAdded().get());
 	}
 
 	@Test
