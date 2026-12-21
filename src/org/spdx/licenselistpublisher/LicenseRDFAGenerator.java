@@ -37,6 +37,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Map.Entry;
 import java.util.Set;
 
@@ -125,6 +126,12 @@ public class LicenseRDFAGenerator {
 	private static final String RDF_JSON_LD_FOLDER_NAME = "jsonld";
 	private static final String LICENSE_XML_FOLDER_NAME = "license-list-XML";
 	private static final String ENV_USE_SYSTEM_TEST = "USE_TEST_FOR_TEXT";
+	/**
+	 * How a license that does not set <code>isTestTextCanonical</code> is treated.
+	 * True keeps the verbatim test text, which is the behavior from before the
+	 * attribute existed; false would generate and word wrap the text from the XML.
+	 */
+	static final boolean DEFAULT_TEST_TEXT_CANONICAL = true;
 
 	/**
 	 * @param args Arg 0 is either a license XML file or a directory of licenses in XML format,
@@ -543,6 +550,19 @@ public class LicenseRDFAGenerator {
 	}
 
 	/**
+	 * Decides whether the test text of a license is published as its verbatim text.
+	 * The test text is used only if the global setting allows it and the license
+	 * does not set <code>isTestTextCanonical</code> to false.  A license that does
+	 * not set the attribute is treated as {@link #DEFAULT_TEST_TEXT_CANONICAL}.
+	 * @param useTestText global setting to use the text files from the testFileDir for the verbatim text
+	 * @param testTextCanonical whether the test text is the canonical text of the license, or empty if unspecified
+	 * @return true if the test text should be used as the verbatim text of the license
+	 */
+	static boolean isUseTestText(boolean useTestText, Optional<Boolean> testTextCanonical) {
+		return useTestText && testTextCanonical.orElse(DEFAULT_TEST_TEXT_CANONICAL);
+	}
+
+	/**
 	 * Formats and writes the license list data
 	 * @param version License list version
 	 * @param releaseDate License list release date
@@ -550,7 +570,8 @@ public class LicenseRDFAGenerator {
 	 * @param warnings Populated with any warnings if they occur
 	 * @param writers License Format Writers to handle the writing for the different formats
 	 * @param tester license tester to test the results of each license added
-	 * @param useTestText use the text file from the testFileDir for the verbatim text rather than the text from the XML document
+	 * @param useTestText use the text file from the testFileDir for the verbatim text rather than the text from the XML document,
+	 *                    unless a license sets <code>isTestTextCanonical</code> to false
 	 * @return list of license ID's which have been added
 	 * @throws LicenseGeneratorException
 	 * @throws InvalidSPDXAnalysisException
@@ -576,6 +597,7 @@ public class LicenseRDFAGenerator {
 				addExternalMetaData(licenseContainer);
 				String licenseId = licenseContainer.getV2ListedLicense().getLicenseId();
 				if (licenseId != null && !licenseId.isEmpty()) {
+					boolean useTestTextForLicense = isUseTestText(useTestText, licenseContainer.getTestTextCanonical());
 					checkText(licenseContainer.getV2ListedLicense().getLicenseText(), "License text for "+licenseId, warnings);
 					if (tester != null) {
 						List<String> testResults = tester.testLicense(licenseContainer);
@@ -583,7 +605,7 @@ public class LicenseRDFAGenerator {
 							for (String testResult:testResults) {
 								warnings.add("Test for license "+licenseId + " failed: "+testResult);
 							}
-						} else if (useTestText) {
+						} else if (useTestTextForLicense) {
 							String testText = tester.getLicenseTestText(licenseId);
 							if (Objects.nonNull(testText)) {
 								licenseContainer.getV2ListedLicense().setLicenseText(testText);
@@ -605,9 +627,9 @@ public class LicenseRDFAGenerator {
 					}
 					for (ILicenseFormatWriter writer : writers) {
 						if (writer instanceof LicenseTextFormatWriter) {
-							((LicenseTextFormatWriter)(writer)).writeLicense(licenseContainer, 
-									licenseContainer.getV2ListedLicense().isDeprecated(), 
-									licenseContainer.getV2ListedLicense().getDeprecatedVersion(), !useTestText);
+							((LicenseTextFormatWriter)(writer)).writeLicense(licenseContainer,
+									licenseContainer.getV2ListedLicense().isDeprecated(),
+									licenseContainer.getV2ListedLicense().getDeprecatedVersion(), !useTestTextForLicense);
 						} else {
 							writer.writeLicense(licenseContainer, licenseContainer.getV2ListedLicense().isDeprecated(), 
 									licenseContainer.getV2ListedLicense().getDeprecatedVersion());

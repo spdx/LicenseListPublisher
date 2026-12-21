@@ -24,6 +24,8 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.spdx.core.InvalidSPDXAnalysisException;
 import org.spdx.library.model.v2.license.ListedLicenseException;
@@ -40,8 +42,15 @@ import org.spdx.licenselistpublisher.ListedLicenseContainer;
  */
 public class LicenseTextFormatWriter implements ILicenseFormatWriter {
 
-	private static final int MAX_LINE_CHARS = 80;
-	private static final int TYPICAL_WORD_CHARS = 8;
+	static final int MAX_LINE_CHARS = 80;
+	static final int TAB_WIDTH = 8;
+	/**
+	 * Matches the indentation of a line, followed by the list marker and the
+	 * spaces after it if the line starts a list item, such as "1. ", "1.2 ",
+	 * "a) ", "(iv) ", "- " or "* "
+	 */
+	private static final Pattern LINE_START = Pattern.compile(
+			"^([ \\t]*)((?:\\(?(?:[0-9]+(?:\\.[0-9]+)*|[a-zA-Z]|[ivxlcdmIVXLCDM]+)[.)]|[0-9]+(?:\\.[0-9]+)+|\\([0-9a-zA-Z]+\\)|[-*•])[ \\t]+)?");
 	private File textFolder;
 	private Charset utf8 = Charset.forName("UTF-8");
 
@@ -84,27 +93,78 @@ public class LicenseTextFormatWriter implements ILicenseFormatWriter {
 		String[] lines = license.getLicenseText().split("\\n");
 		List<String> wordWrappedLines = new ArrayList<String>();
 		for (String line:lines) {
-			if (line.length() < MAX_LINE_CHARS || !wordWrapText) {
-				wordWrappedLines.add(line);
+			if (wordWrapText) {
+				wordWrappedLines.addAll(wrapLine(line, MAX_LINE_CHARS));
 			} else {
-				String[] words = line.split(" ");
-				StringBuilder currentLine = new StringBuilder();
-				for (String word:words)
-				{
-					if (currentLine.length() > MAX_LINE_CHARS - TYPICAL_WORD_CHARS) {
-						wordWrappedLines.add(currentLine.toString());
-						currentLine.setLength(0);
-					} else if (currentLine.length() > 0) {
-						currentLine.append(' ');
-					}
-					currentLine.append(word);
-				}
-				if (currentLine.length() > 0) {
-					wordWrappedLines.add(currentLine.toString());
-				}
+				wordWrappedLines.add(line);
 			}
 		}
 		Files.write(textFilePath, wordWrappedLines, utf8);
+	}
+
+	/**
+	 * Word wraps a line of text.  Every resulting line fits within maxColumns
+	 * unless a single word is longer.  The wrapped lines keep the indentation
+	 * of the original line, and the continuation lines of a list item are
+	 * indented to line up with the text after its marker.  Lines are only
+	 * broken at spaces, and other spacing is kept as is.  Widths are measured
+	 * in display columns, with a tab stop every TAB_WIDTH columns.
+	 * @param line line of text without line breaks
+	 * @param maxColumns maximum number of display columns on a line
+	 * @return the wrapped lines
+	 */
+	static List<String> wrapLine(String line, int maxColumns) {
+		List<String> retval = new ArrayList<String>();
+		if (columnAfter(line, 0) <= maxColumns || line.isBlank()) {
+			retval.add(line);
+			return retval;
+		}
+		Matcher start = LINE_START.matcher(line);
+		start.lookingAt();
+		String indent = start.group(1);
+		int indentColumns = columnAfter(indent, 0);
+		// Spaces after the indentation reach the column where the text after a list marker starts
+		String hangingIndent = start.group(2) == null ? indent
+				: indent + " ".repeat(columnAfter(start.group(2), indentColumns) - indentColumns);
+		if (columnAfter(hangingIndent, 0) >= maxColumns / 2) {
+			hangingIndent = indent;
+		}
+		String prefix = indent;
+		String rest = line.substring(indent.length());
+		while (columnAfter(prefix + rest, 0) > maxColumns) {
+			int prefixColumns = columnAfter(prefix, 0);
+			int breakAt = -1;
+			for (int space = rest.indexOf(' ', 1); space > 0; space = rest.indexOf(' ', space + 1)) {
+				if (columnAfter(rest.substring(0, space).stripTrailing(), prefixColumns) > maxColumns) {
+					break;
+				}
+				breakAt = space;
+			}
+			if (breakAt < 0) {
+				// The next word is too long for the line, so it gets a line of its own
+				breakAt = rest.indexOf(' ', 1);
+				if (breakAt < 0) {
+					break;
+				}
+			}
+			retval.add(prefix + rest.substring(0, breakAt).stripTrailing());
+			rest = rest.substring(breakAt).stripLeading();
+			prefix = hangingIndent;
+		}
+		if (!rest.isEmpty()) {
+			retval.add(prefix + rest);
+		}
+		return retval;
+	}
+
+	/**
+	 * @param text text without line breaks
+	 * @param column display column the text starts at
+	 * @return display column after the text, with a tab stop every TAB_WIDTH columns
+	 */
+	static int columnAfter(String text, int column) {
+		return text.codePoints().reduce(column, (col, c) -> c == '\t'
+				? (col / TAB_WIDTH + 1) * TAB_WIDTH : col + 1);
 	}
 
 	/* (non-Javadoc)
